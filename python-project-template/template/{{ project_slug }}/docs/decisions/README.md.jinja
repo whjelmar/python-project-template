@@ -1,0 +1,62 @@
+# Architecture Decision Records (ADRs)
+
+This directory contains Architecture Decision Records (ADRs) for {{ project_name }}.
+
+## What is an ADR?
+
+An Architecture Decision Record captures an important architectural decision made along with its context and consequences.
+
+## ADR Format
+
+Each ADR follows this structure:
+
+```markdown
+# ADR XXXX: Title
+
+## Status
+Proposed | Accepted | Deprecated | Superseded
+
+## Context
+What is the issue that we're seeing that is motivating this decision or change?
+
+## Decision
+What is the change that we're proposing and/or doing?
+
+## Decision Made
+Date by Author
+
+## Consequences
+What becomes easier or more difficult to do because of this change?
+
+## Other Solutions Considered
+### Alternative 1
+**Pros**: ...
+**Cons**: ...
+```
+
+## Creating a New ADR
+
+1. Copy `ADR-TEMPLATE.md`
+2. Rename to `ADRXXXX-descriptive-title.md` (use next available number)
+3. Fill in all sections
+4. Submit PR for review
+
+## Index
+
+| ADR | Title | Status | Date |
+|-----|-------|--------|------|
+| [ADR0000](./ADR0000-architecture-design-principles.md) | Architecture Design Principles | Accepted | {{ _current_year }} |
+{%- if project_type in ["api", "full"] or use_fastapi %}
+| [ADR0001](./ADR0001-web-framework-fastapi.md) | Web Framework: FastAPI | Accepted | {{ _current_year }} |
+{%- endif %}
+{%- if project_type in ["cli", "full"] or use_cli %}
+| [ADR0002](./ADR0002-cli-framework-typer.md) | CLI Framework: Typer | Accepted | {{ _current_year }} |
+{%- endif %}
+{%- if use_database %}
+| [ADR0003](./ADR0003-database.md) | Database: {% if database_type == "postgres" %}PostgreSQL{% elif database_type == "mongodb" %}MongoDB{% elif database_type == "neo4j" %}Neo4j{% else %}{{ database_type }}{% endif %} | Accepted | {{ _current_year }} |
+{%- endif %}
+
+## References
+
+- [ADR GitHub Organization](https://adr.github.io/)
+- [Michael Nygard's article on ADRs](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)

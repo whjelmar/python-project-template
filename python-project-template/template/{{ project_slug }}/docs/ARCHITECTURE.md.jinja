@@ -1,0 +1,340 @@
+# Architecture: {{ project_name }}
+
+> **Status**: Living Document
+> **Last Updated**: {{ _current_year }}
+
+---
+
+## Overview
+
+{{ project_description }}
+
+### System Type
+{% if project_type == "api" %}Web API backend{% elif project_type == "cli" %}Command-line application{% elif project_type == "library" %}Reusable Python library{% elif project_type == "data" %}Data processing pipeline{% else %}Full-stack application{% endif %}
+
+### Key Characteristics
+- **Language**: Python {{ python_version }}+
+- **Async**: {% if _use_async %}Yes - async/await throughout{% else %}Primarily synchronous{% endif %}
+- **Deployment**: {% if use_docker %}Containerized (Docker){% else %}Direct Python{% endif %}
+
+---
+
+## System Architecture
+
+### High-Level Diagram
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                        {{ project_name }}                           │
+├─────────────────────────────────────────────────────────────┤
+{%- if project_type in ["api", "full"] or use_fastapi %}
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐         │
+│  │   Routes    │  │  Middleware │  │    Deps     │  API    │
+│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘  Layer  │
+│         │                │                │                 │
+│         └────────────────┼────────────────┘                 │
+│                          ▼                                  │
+{%- endif %}
+{%- if project_type in ["cli", "full"] or use_cli %}
+│  ┌─────────────┐  ┌─────────────┐                          │
+│  │  Commands   │  │   Prompts   │  CLI Layer               │
+│  └──────┬──────┘  └──────┬──────┘                          │
+│         └────────┬───────┘                                  │
+│                  ▼                                          │
+{%- endif %}
+│  ┌──────────────────────────────────────────────┐          │
+│  │              Core Business Logic             │  Core    │
+│  │               (Services Layer)               │  Layer   │
+│  └──────────────────────┬───────────────────────┘          │
+│                         │                                   │
+{%- if use_database %}
+│                         ▼                                   │
+│  ┌──────────────────────────────────────────────┐          │
+│  │             Data Access Layer                │  Data    │
+│  │            (Repository Pattern)              │  Layer   │
+│  └──────────────────────┬───────────────────────┘          │
+│                         │                                   │
+│                         ▼                                   │
+│  ┌──────────────────────────────────────────────┐          │
+│  │              {% if database_type == "postgres" %}PostgreSQL{% elif database_type == "mongodb" %}MongoDB{% elif database_type == "neo4j" %}Neo4j{% else %}Database{% endif %}                        │  Storage │
+│  └──────────────────────────────────────────────┘          │
+{%- endif %}
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Component Details
+
+### Directory Structure
+
+```
+{{ project_slug }}/
+├── src/{{ package_name }}/          # Main package
+│   ├── __init__.py                  # Package init, version
+│   ├── config.py                    # Pydantic Settings
+│   │
+{%- if project_type in ["api", "full"] or use_fastapi %}
+│   ├── api/                         # API Layer
+│   │   ├── __init__.py
+│   │   ├── main.py                  # FastAPI app, lifespan
+│   │   ├── deps.py                  # Dependency injection
+│   │   ├── schemas.py               # Pydantic request/response
+│   │   └── routes/                  # Route modules
+│   │       ├── __init__.py
+│   │       ├── health.py            # Health checks
+│   │       └── ...                  # Feature routes
+│   │
+{%- endif %}
+{%- if project_type in ["cli", "full"] or use_cli %}
+│   ├── cli/                         # CLI Layer
+│   │   ├── __init__.py
+│   │   └── main.py                  # Typer commands
+│   │
+{%- endif %}
+{%- if use_database %}
+│   ├── db/                          # Data Layer
+│   │   ├── __init__.py
+│   │   ├── session.py               # DB session management
+│   │   ├── models.py                # {% if database_type in ["postgres", "sqlite", "multi"] %}SQLAlchemy{% elif database_type == "mongodb" %}Pydantic/Motor{% else %}Data{% endif %} models
+│   │   └── repository.py            # Data access patterns
+│   │
+{%- endif %}
+│   └── core/                        # Business Logic
+│       ├── __init__.py
+│       ├── services.py              # Business services
+│       └── domain.py                # Domain models
+│
+├── tests/                           # Test Suite
+│   ├── conftest.py                  # Shared fixtures
+│   ├── test_*.py                    # Test modules
+│   └── integration/                 # Integration tests
+│
+├── docs/                            # Documentation
+│   ├── PROJECT-SPEC.md
+│   ├── ARCHITECTURE.md              # This file
+│   ├── PROJECT-STATUS.md
+│   └── decisions/                   # ADRs
+│
+{%- if use_database and migration_tool == "alembic" %}
+├── alembic/                         # Database migrations
+│   ├── versions/
+│   └── env.py
+│
+{%- endif %}
+├── pyproject.toml                   # Project configuration
+├── Makefile                         # Make commands
+├── justfile                         # Just commands
+{%- if use_docker %}
+├── Dockerfile                       # Container build
+├── docker-compose.yml               # Local services
+{%- endif %}
+└── claude.md                        # Claude Code memory
+```
+
+{%- if project_type in ["api", "full"] or use_fastapi %}
+
+### API Layer
+
+**Technology**: FastAPI
+
+**Responsibilities**:
+- HTTP request/response handling
+- Input validation (Pydantic)
+- Authentication/Authorization
+- Error handling
+- OpenAPI documentation
+
+**Key Patterns**:
+- Dependency injection for services
+- Pydantic schemas for validation
+- Router-based organization
+- Middleware for cross-cutting concerns
+{%- endif %}
+
+{%- if project_type in ["cli", "full"] or use_cli %}
+
+### CLI Layer
+
+**Technology**: Typer + Rich
+
+**Responsibilities**:
+- Command parsing
+- User interaction
+- Output formatting
+- Progress display
+
+**Key Patterns**:
+- Command groups for organization
+- Rich console for beautiful output
+{%- if cli_features == "interactive" %}- InquirerPy for interactive prompts{% endif %}
+{%- endif %}
+
+### Core Layer
+
+**Responsibilities**:
+- Business logic implementation
+- Domain model definitions
+- Service orchestration
+- Business rule validation
+
+**Key Patterns**:
+- Service classes for operations
+- Domain models (separate from DB models)
+- Pure functions where possible
+
+{%- if use_database %}
+
+### Data Layer
+
+**Technology**: {% if database_type == "postgres" %}SQLAlchemy 2.0 + asyncpg{% elif database_type == "mongodb" %}Motor (async){% elif database_type == "neo4j" %}neo4j Python driver{% else %}SQLAlchemy{% endif %}
+
+**Responsibilities**:
+- Database connection management
+- Data persistence
+- Query execution
+- Transaction management
+
+**Key Patterns**:
+- Repository pattern for data access
+- Unit of Work for transactions
+- Async sessions for concurrency
+{%- endif %}
+
+---
+
+## Data Flow
+
+{%- if project_type in ["api", "full"] or use_fastapi %}
+
+### API Request Flow
+
+```
+HTTP Request
+    │
+    ▼
+┌─────────┐     ┌──────────┐     ┌─────────┐
+│ Router  │────▶│  Deps    │────▶│ Handler │
+└─────────┘     └──────────┘     └────┬────┘
+                                      │
+                                      ▼
+                               ┌──────────────┐
+                               │   Service    │
+                               └──────┬───────┘
+                                      │
+{%- if use_database %}
+                                      ▼
+                               ┌──────────────┐
+                               │  Repository  │
+                               └──────┬───────┘
+                                      │
+                                      ▼
+                               ┌──────────────┐
+                               │   Database   │
+                               └──────────────┘
+{%- endif %}
+```
+{%- endif %}
+
+---
+
+## Security Architecture
+
+### Authentication
+{%- if use_auth %}
+{%- if auth_type == "jwt" %}
+- JWT-based authentication
+- Access tokens (short-lived)
+- Refresh tokens (long-lived)
+- bcrypt password hashing
+{%- elif auth_type == "fastapi_users" %}
+- FastAPI Users library
+- Multiple auth backends supported
+- Built-in user management
+{%- endif %}
+{%- else %}
+- Not implemented (add as needed)
+{%- endif %}
+
+### Security Practices
+- All secrets in environment variables
+- Input validation on all endpoints
+- SQL injection prevention (parameterized queries)
+- CORS configuration for API
+- Rate limiting (recommended for production)
+
+---
+
+## Scalability Considerations
+
+### Horizontal Scaling
+{%- if project_type in ["api", "full"] or use_fastapi %}
+- Stateless API design
+- External session storage (Redis)
+- Load balancer ready
+{%- endif %}
+
+### Performance
+- Async I/O for concurrent requests
+{%- if use_caching %}
+- Caching layer ({% if cache_backend == "redis" %}Redis{% elif cache_backend == "diskcache" %}DiskCache{% else %}In-memory{% endif %})
+{%- endif %}
+- Connection pooling for database
+- Lazy loading where appropriate
+
+---
+
+## Observability
+
+{%- if use_observability %}
+
+### Logging
+- {% if observability_level in ["metrics", "full"] %}Structured JSON logs (structlog){% else %}Human-readable logs (loguru){% endif %}
+- Request/response logging
+- Error tracking
+
+{%- if observability_level in ["metrics", "full"] %}
+
+### Metrics
+- Prometheus-compatible metrics
+- Request latency histograms
+- Error rate counters
+- Custom business metrics
+{%- endif %}
+
+{%- if observability_level == "full" %}
+
+### Tracing
+- OpenTelemetry instrumentation
+- Distributed trace context
+- Span attributes for debugging
+{%- endif %}
+{%- else %}
+
+### Logging
+- loguru for development
+- Structured logging recommended for production
+{%- endif %}
+
+---
+
+## Dependencies
+
+### Runtime Dependencies
+See `pyproject.toml` for full list.
+
+### External Services
+{%- if use_database %}
+- **Database**: {% if database_type == "postgres" %}PostgreSQL 14+{% elif database_type == "mongodb" %}MongoDB 6+{% elif database_type == "neo4j" %}Neo4j 5+{% else %}SQLite{% endif %}
+{%- endif %}
+{%- if use_task_queue or cache_backend == "redis" %}
+- **Cache/Queue**: Redis 7+
+{%- endif %}
+
+---
+
+## References
+
+- [PROJECT-SPEC.md](./PROJECT-SPEC.md) - Requirements
+- [ADRs](./decisions/) - Architecture decisions
+- [PROJECT-STATUS.md](./PROJECT-STATUS.md) - Current status

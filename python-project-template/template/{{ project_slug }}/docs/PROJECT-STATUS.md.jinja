@@ -1,0 +1,106 @@
+# Project Status: {{ project_name }}
+
+> **Last Updated**: {{ _current_year }}
+> **Sprint/Phase**: Initial Development
+
+---
+
+## Current Milestone
+
+### Milestone 1: MVP
+**Target Date**: TBD
+**Progress**: 🟡 In Progress
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Project setup | ✅ Done | Template generated |
+{%- if project_type in ["api", "full"] or use_fastapi %}
+| API scaffolding | ✅ Done | FastAPI configured |
+| Health endpoints | ✅ Done | /health, /ready |
+{%- endif %}
+{%- if project_type in ["cli", "full"] or use_cli %}
+| CLI scaffolding | ✅ Done | Typer configured |
+{%- endif %}
+{%- if use_database %}
+| Database setup | 🟡 In Progress | Models defined |
+{%- endif %}
+| Core features | 🔴 Not Started | |
+| Testing | 🟡 In Progress | Basic tests added |
+
+---
+
+## Recent Accomplishments
+
+### Week of {{ _current_year }}
+- [x] Generated project from template
+- [x] Initial configuration complete
+- [ ] First feature implementation
+
+---
+
+## Current Focus
+
+<!-- What are we working on RIGHT NOW? -->
+
+**Active Task**: Initial project setup
+
+**Next Up**:
+1. Define data models
+2. Implement core business logic
+3. Add API endpoints / CLI commands
+
+---
+
+## Where We Left Off
+
+<!-- Critical for context continuity - update this every session -->
+
+**Last Session** ({{ _current_year }}):
+- Created project from template
+- Configured environment
+- Ready to begin development
+
+**Next Session Should**:
+- Start implementing core features
+- Set up database schema
+- Write initial tests
+
+---
+
+## Blockers & Issues
+
+| Issue | Impact | Owner | Status |
+|-------|--------|-------|--------|
+| None | - | - | - |
+
+---
+
+## Open Questions
+
+- [ ] Define API contract for core endpoints
+- [ ] Determine authentication requirements
+- [ ] Plan deployment strategy
+
+---
+
+## Metrics & Health
+
+| Metric | Current | Target |
+|--------|---------|--------|
+| Test Coverage | ~10% | 80% |
+| Open Issues | 0 | <10 |
+| Tech Debt Items | 0 | <5 |
+
+---
+
+## Links
+
+- **Repository**: https://github.com/{{ github_username }}/{{ project_slug }}
+- **Documentation**: https://{{ github_username }}.github.io/{{ project_slug }}
+{%- if project_type in ["api", "full"] or use_fastapi %}
+- **API Docs** (local): http://localhost:8000/docs
+{%- endif %}
+
+---
+
+*Update this document at the end of each development session.*

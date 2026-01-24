@@ -1,0 +1,321 @@
+# {{ project_name }} - justfile
+# Run 'just --list' to see all available commands
+
+# Load environment variables from .env.local
+set dotenv-load
+set dotenv-filename := ".env.local"
+
+# Default recipe - show help
+default:
+    @just --list
+
+# =============================================================================
+# SETUP
+# =============================================================================
+
+# Initial project setup
+setup:
+    @echo "🔧 Setting up {{ project_name }}..."
+    uv venv
+    uv pip install -e ".[dev{% if include_docs %},docs{% endif %}]"
+{%- if use_database and migration_tool == "alembic" %}
+    @echo "📦 Setting up database..."
+    just db-upgrade
+{%- endif %}
+    @echo "✅ Setup complete! Run 'just dev' to start developing."
+
+# Install dependencies only
+install:
+    uv pip install -e ".[dev{% if include_docs %},docs{% endif %}]"
+
+# Install with all optional dependencies
+install-all:
+    uv pip install -e ".[all]"
+
+# Update dependencies
+update:
+    uv pip compile pyproject.toml -o requirements.txt --upgrade
+    uv pip install -e ".[dev{% if include_docs %},docs{% endif %}]"
+
+# =============================================================================
+# DEVELOPMENT
+# =============================================================================
+
+{%- if project_type in ["api", "full"] or use_fastapi %}
+
+# Run development server
+dev:
+    uvicorn {{ package_name }}.api.main:app --reload --host 0.0.0.0 --port 8000
+
+# Run development server with auto-reload watching all files
+dev-watch:
+    uvicorn {{ package_name }}.api.main:app --reload --host 0.0.0.0 --port 8000 --reload-dir src
+{%- endif %}
+
+{%- if project_type in ["cli", "full"] or use_cli %}
+
+# Run CLI
+cli *args:
+    python -m {{ package_name }}.cli {{ '{{' }} args {{ '}}' }}
+
+# Run CLI with --help
+cli-help:
+    python -m {{ package_name }}.cli --help
+{%- endif %}
+
+{%- if use_streamlit %}
+
+# Run Streamlit app
+streamlit:
+    streamlit run src/{{ package_name }}/app.py
+{%- endif %}
+
+# Run Python REPL with project imported
+repl:
+    python -c "from {{ package_name }} import *; import code; code.interact(local=locals())"
+
+# Run IPython REPL
+ipy:
+    ipython -i -c "from {{ package_name }} import *"
+
+# =============================================================================
+# TESTING
+# =============================================================================
+
+# Run all tests
+test *args:
+    pytest {{ '{{' }} args {{ '}}' }}
+
+# Run tests with coverage
+test-cov:
+    pytest --cov={{ package_name }} --cov-report=term-missing --cov-report=html
+
+# Run tests matching a pattern
+test-k pattern:
+    pytest -k "{{ '{{' }} pattern {{ '}}' }}"
+
+# Run tests with verbose output
+test-v:
+    pytest -v --tb=short
+
+# Run only fast tests (excluding slow-marked tests)
+test-fast:
+    pytest -m "not slow"
+
+# =============================================================================
+# CODE QUALITY
+# =============================================================================
+
+# Run all code quality checks
+check: lint typecheck test
+
+# Run linting
+lint:
+    ruff check src/ tests/
+
+# Fix linting issues automatically
+lint-fix:
+    ruff check src/ tests/ --fix
+
+# Run type checking
+typecheck:
+    mypy src/{{ package_name }}/
+
+# Format code
+format:
+    ruff format src/ tests/
+    ruff check src/ tests/ --fix
+
+# Check formatting without changes
+format-check:
+    ruff format src/ tests/ --check
+
+# =============================================================================
+# PROFILING & DEBUGGING
+# =============================================================================
+
+# Profile a command with tprof
+profile cmd:
+    python -m tprof {{ '{{' }} cmd {{ '}}' }}
+
+# Profile with py-spy (sampling profiler)
+profile-spy pid:
+    py-spy record -o profile.svg --pid {{ '{{' }} pid {{ '}}' }}
+
+# Profile with scalene
+profile-scalene script:
+    scalene {{ '{{' }} script {{ '}}' }}
+
+{%- if use_database %}
+
+# =============================================================================
+# DATABASE
+# =============================================================================
+
+{%- if migration_tool == "alembic" %}
+
+# Run database migrations
+db-upgrade:
+    alembic upgrade head
+
+# Rollback last migration
+db-downgrade:
+    alembic downgrade -1
+
+# Create new migration
+db-migrate message:
+    alembic revision --autogenerate -m "{{ '{{' }} message {{ '}}' }}"
+
+# Show migration history
+db-history:
+    alembic history
+
+# Show current migration
+db-current:
+    alembic current
+{%- endif %}
+
+{%- if database_type == "postgres" %}
+
+# Connect to PostgreSQL
+db-shell:
+    psql $DATABASE_URL
+{%- elif database_type == "mongodb" %}
+
+# Connect to MongoDB
+db-shell:
+    mongosh $MONGODB_URI
+{%- elif database_type == "neo4j" %}
+
+# Open Neo4j browser
+db-browser:
+    @echo "Open http://localhost:7474 in your browser"
+{%- endif %}
+{%- endif %}
+
+{%- if include_docs %}
+
+# =============================================================================
+# DOCUMENTATION
+# =============================================================================
+
+# Build documentation
+docs:
+    mkdocs build
+
+# Serve documentation locally
+docs-serve:
+    mkdocs serve
+
+# Deploy documentation to GitHub Pages
+docs-deploy:
+    mkdocs gh-deploy --force
+{%- endif %}
+
+{%- if use_docker %}
+
+# =============================================================================
+# DOCKER
+# =============================================================================
+
+# Build Docker image
+docker-build:
+    docker build -t {{ project_slug }}:latest .
+
+# Run in Docker
+docker-run:
+    docker run --rm -it -p 8000:8000 --env-file .env.local {{ project_slug }}:latest
+
+# Run with docker-compose
+docker-up:
+    docker-compose up -d
+
+# Stop docker-compose
+docker-down:
+    docker-compose down
+
+# View Docker logs
+docker-logs:
+    docker-compose logs -f
+
+# Shell into running container
+docker-shell:
+    docker-compose exec app /bin/bash
+{%- endif %}
+
+{%- if use_executable_packaging %}
+
+# =============================================================================
+# PACKAGING
+# =============================================================================
+
+{%- if packaging_tool == "pyinstaller" %}
+# Build executable with PyInstaller
+build-exe:
+    pyinstaller --onefile --name {{ project_slug }} src/{{ package_name }}/cli/main.py
+{%- elif packaging_tool == "nuitka" %}
+# Build executable with Nuitka
+build-exe:
+    python -m nuitka --onefile --output-filename={{ project_slug }} src/{{ package_name }}/cli/main.py
+{%- endif %}
+{%- endif %}
+
+# =============================================================================
+# CLEANUP
+# =============================================================================
+
+# Clean build artifacts
+clean:
+    rm -rf build/ dist/ *.egg-info/
+    rm -rf .pytest_cache/ .mypy_cache/ .ruff_cache/
+    rm -rf htmlcov/ .coverage coverage.xml
+    find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+    find . -type f -name "*.pyc" -delete
+
+# Deep clean (including .venv)
+clean-all: clean
+    rm -rf .venv/
+
+# =============================================================================
+# UTILITIES
+# =============================================================================
+
+# Show project info
+info:
+    @echo "Project: {{ project_name }}"
+    @echo "Package: {{ package_name }}"
+    @echo "Python:  $(python --version)"
+    @echo "uv:      $(uv --version)"
+
+# Generate requirements.txt from pyproject.toml
+requirements:
+    uv pip compile pyproject.toml -o requirements.txt
+
+# Check for outdated dependencies
+outdated:
+    uv pip list --outdated
+
+# Open project in VS Code
+code:
+    code .
+
+# =============================================================================
+# RELEASE
+# =============================================================================
+
+# Build package for distribution
+build:
+    python -m build
+
+# Upload to PyPI (test)
+publish-test:
+    python -m twine upload --repository testpypi dist/*
+
+# Upload to PyPI (production)
+publish:
+    python -m twine upload dist/*
+
+# Create a new version tag
+tag version:
+    git tag -a v{{ '{{' }} version {{ '}}' }} -m "Release v{{ '{{' }} version {{ '}}' }}"
+    git push origin v{{ '{{' }} version {{ '}}' }}

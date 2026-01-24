@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Initial project setup from Python Project Template
+{%- if project_type in ["api", "full"] or use_fastapi %}
+- FastAPI application with health endpoints
+{%- endif %}
+{%- if project_type in ["cli", "full"] or use_cli %}
+- Typer CLI with basic commands
+{%- endif %}
+{%- if use_database %}
+- Database integration ({% if database_type == "postgres" %}PostgreSQL{% elif database_type == "mongodb" %}MongoDB{% elif database_type == "neo4j" %}Neo4j{% else %}{{ database_type }}{% endif %})
+{%- endif %}
+- Project documentation structure
+- CI/CD with GitHub Actions
+{%- if use_docker %}
+- Docker configuration
+{%- endif %}
+
+### Changed
+- N/A
+
+### Deprecated
+- N/A
+
+### Removed
+- N/A
+
+### Fixed
+- N/A
+
+### Security
+- N/A
+
+---
+
+## [0.1.0] - {{ _current_year }}-XX-XX
+
+### Added
+- Initial release
+
+---
+
+<!-- Links -->
+[Unreleased]: https://github.com/{{ github_username }}/{{ project_slug }}/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/{{ github_username }}/{{ project_slug }}/releases/tag/v0.1.0

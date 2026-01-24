@@ -1,0 +1,126 @@
+"""{{ project_name }} CLI application."""
+
+from typing import Annotated, Optional
+
+import typer
+from rich.console import Console
+from rich.panel import Panel
+{%- if cli_features == "interactive" %}
+from InquirerPy import inquirer
+{%- endif %}
+
+from {{ package_name }} import __version__
+from {{ package_name }}.config import settings
+
+# Initialize Typer app
+app = typer.Typer(
+    name="{{ project_slug }}",
+    help="{{ project_description }}",
+    no_args_is_help=True,
+    rich_markup_mode="rich",
+)
+
+# Rich console for pretty output
+console = Console()
+
+
+def version_callback(value: bool) -> None:
+    """Print version and exit."""
+    if value:
+        console.print(f"[bold]{{ project_name }}[/bold] version [cyan]{__version__}[/cyan]")
+        raise typer.Exit()
+
+
+@app.callback()
+def main(
+    version: Annotated[
+        Optional[bool],
+        typer.Option(
+            "--version",
+            "-V",
+            help="Show version and exit.",
+            callback=version_callback,
+            is_eager=True,
+        ),
+    ] = None,
+    verbose: Annotated[
+        bool,
+        typer.Option("--verbose", "-v", help="Enable verbose output."),
+    ] = False,
+) -> None:
+    """{{ project_description }}"""
+    if verbose:
+        console.print("[dim]Verbose mode enabled[/dim]")
+
+
+@app.command()
+def info() -> None:
+    """Display application information."""
+    info_text = f"""
+[bold]{{ project_name }}[/bold]
+Version: {__version__}
+Environment: {settings.app_env}
+Debug: {settings.debug}
+    """
+    console.print(Panel(info_text.strip(), title="Application Info", border_style="blue"))
+
+
+@app.command()
+def hello(
+    name: Annotated[
+        str,
+        typer.Argument(help="Name to greet."),
+    ] = "World",
+) -> None:
+    """Say hello to someone."""
+    console.print(f"[green]Hello, {name}![/green] 👋")
+
+
+{%- if cli_features == "interactive" %}
+
+
+@app.command()
+def setup() -> None:
+    """Interactive setup wizard."""
+    console.print(Panel("Welcome to {{ project_name }} Setup", border_style="green"))
+
+    # Example interactive prompts
+    name = inquirer.text(message="What's your name?").execute()
+    
+    confirm = inquirer.confirm(
+        message="Would you like to continue?",
+        default=True,
+    ).execute()
+
+    if confirm:
+        console.print(f"[green]Thanks, {name}! Setup complete.[/green]")
+    else:
+        console.print("[yellow]Setup cancelled.[/yellow]")
+        raise typer.Exit(1)
+{%- endif %}
+
+
+{%- if project_type in ["api", "full"] or use_fastapi %}
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Host to bind to.")] = "0.0.0.0",
+    port: Annotated[int, typer.Option(help="Port to bind to.")] = 8000,
+    reload: Annotated[bool, typer.Option(help="Enable auto-reload.")] = False,
+) -> None:
+    """Start the API server."""
+    import uvicorn
+
+    console.print(f"[green]Starting server at http://{host}:{port}[/green]")
+    uvicorn.run(
+        "{{ package_name }}.api.main:app",
+        host=host,
+        port=port,
+        reload=reload,
+    )
+{%- endif %}
+
+
+if __name__ == "__main__":
+    app()

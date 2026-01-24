@@ -1,0 +1,144 @@
+# n8n Workflow Automation Integration
+
+Guide for integrating n8n workflow automation with {{ project_name }}.
+
+## Overview
+
+n8n is a workflow automation platform (like Zapier, but self-hosted):
+
+- Connecting external services
+- Automating repetitive tasks
+- Data synchronization
+- Event-driven workflows
+- No-code/low-code integrations
+
+## Setup
+
+### Running n8n
+
+```yaml
+# docker-compose.yml
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=changeme
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:
+```
+
+Access at: http://localhost:5678
+
+## Integration Patterns
+
+### 1. Webhook Triggers
+
+{%- if project_type in ['api', 'full'] or use_fastapi %}
+
+Configure FastAPI endpoints for n8n:
+
+```python
+# src/{{ package_name }}/api/routes/webhooks.py
+from fastapi import APIRouter, Request
+from {{ package_name }}.core.logger import logger
+
+router = APIRouter(prefix="/webhooks", tags=["webhooks"])
+
+@router.post("/n8n/{workflow}")
+async def n8n_webhook(workflow: str, request: Request):
+    """Receive webhook from n8n."""
+    payload = await request.json()
+    logger.info(f"Received n8n webhook: {workflow}", extra={"payload": payload})
+    
+    # Your logic here
+    
+    return {"success": True}
+```
+{%- endif %}
+
+### 2. Calling n8n from Your App
+
+```python
+# src/{{ package_name }}/integrations/n8n.py
+import httpx
+from {{ package_name }}.config import settings
+
+async def trigger_n8n_workflow(
+    webhook_path: str,
+    data: dict,
+) -> dict:
+    """Trigger an n8n workflow via webhook."""
+    url = f"{settings.N8N_WEBHOOK_URL}/webhook/{webhook_path}"
+    
+    async with httpx.AsyncClient() as client:
+        response = await client.post(url, json=data)
+        response.raise_for_status()
+        return response.json()
+
+# Usage
+await trigger_n8n_workflow("process-order", {
+    "order_id": "123",
+    "customer_id": "456",
+    "items": ["item1", "item2"],
+})
+```
+
+### 3. n8n Calling Your API
+
+{%- if project_type in ['api', 'full'] or use_fastapi %}
+
+Create authenticated endpoints:
+
+```python
+# src/{{ package_name }}/api/routes/internal.py
+from fastapi import APIRouter, Header, HTTPException
+from {{ package_name }}.config import settings
+
+router = APIRouter(prefix="/internal", tags=["internal"])
+
+async def verify_api_key(x_api_key: str = Header(...)):
+    if x_api_key != settings.INTERNAL_API_KEY:
+        raise HTTPException(status_code=401, detail="Invalid API key")
+
+@router.get("/users/{user_id}")
+async def get_user(user_id: str, _: None = Depends(verify_api_key)):
+    """Get user data for n8n."""
+    return {"id": user_id, "name": "Example User"}
+
+@router.post("/notifications")
+async def send_notification(
+    data: dict,
+    _: None = Depends(verify_api_key),
+):
+    """Send notification triggered by n8n."""
+    return {"sent": True}
+```
+{%- endif %}
+
+## Environment Variables
+
+```env
+N8N_WEBHOOK_URL=http://localhost:5678
+INTERNAL_API_KEY=your-secure-api-key
+```
+
+## Best Practices
+
+1. **Security**: Always authenticate n8n requests with API keys
+2. **Idempotency**: Make webhook handlers idempotent
+3. **Logging**: Log all n8n interactions for debugging
+4. **Error Handling**: Handle n8n failures gracefully
+5. **Rate Limiting**: Protect endpoints from abuse
+
+## Resources
+
+- [n8n Documentation](https://docs.n8n.io/)
+- [n8n Nodes Library](https://n8n.io/integrations)
+- [Self-hosting Guide](https://docs.n8n.io/hosting/)

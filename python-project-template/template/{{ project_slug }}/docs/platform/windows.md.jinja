@@ -1,0 +1,279 @@
+# Windows Development & Deployment Guide
+
+This guide covers Windows-specific setup for {{ project_name }}.
+
+## Development Setup
+
+### Prerequisites
+
+- Windows 10/11 (64-bit)
+- PowerShell 5.1+ or PowerShell Core
+- Git for Windows
+
+### Python Installation
+
+**Option 1: pyenv-win (Recommended)**
+
+```powershell
+# Install pyenv-win via PowerShell
+Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/pyenv-win/pyenv-win/master/pyenv-win/install-pyenv-win.ps1" -OutFile "./install-pyenv-win.ps1"; &"./install-pyenv-win.ps1"
+
+# Restart PowerShell, then:
+pyenv install {{ python_version }}
+pyenv global {{ python_version }}
+```
+
+**Option 2: Python.org Installer**
+
+Download from https://www.python.org/downloads/ and ensure "Add to PATH" is checked.
+
+### uv Installation
+
+```powershell
+# Using PowerShell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+# Verify
+uv --version
+```
+
+### Just Installation (Optional)
+
+```powershell
+# Using cargo
+cargo install just
+
+# Or using scoop
+scoop install just
+
+# Or using winget
+winget install Casey.Just
+```
+
+### Visual Studio Build Tools
+
+Required for some Python packages with C extensions:
+
+```powershell
+# Download and run Visual Studio Build Tools installer
+# Select "Desktop development with C++"
+```
+
+{%- if use_database and database_type == "postgres" %}
+
+### PostgreSQL Setup
+
+1. Download from https://www.postgresql.org/download/windows/
+2. Run installer, note the password you set
+3. Add to PATH: `C:\Program Files\PostgreSQL\16\bin`
+
+```powershell
+# Create database
+psql -U postgres
+CREATE USER {{ package_name }} WITH PASSWORD 'your_password';
+CREATE DATABASE {{ package_name }} OWNER {{ package_name }};
+\q
+```
+{%- endif %}
+
+{%- if use_database and database_type == "mongodb" %}
+
+### MongoDB Setup
+
+1. Download from https://www.mongodb.com/try/download/community
+2. Run MSI installer
+3. MongoDB Compass is installed for GUI access
+
+```powershell
+# Verify
+mongosh --version
+```
+{%- endif %}
+
+{%- if use_task_queue or cache_backend == "redis" %}
+
+### Redis Setup
+
+**Option 1: Docker (Recommended)**
+
+```powershell
+docker run -d --name redis -p 6379:6379 redis:7
+```
+
+**Option 2: Memurai (Redis-compatible)**
+
+Download from https://www.memurai.com/
+{%- endif %}
+
+---
+
+## Project Setup
+
+```powershell
+# Clone repository
+git clone https://github.com/{{ github_username }}/{{ project_slug }}.git
+cd {{ project_slug }}
+
+# Create virtual environment
+uv venv
+
+# Activate (PowerShell)
+.\.venv\Scripts\Activate.ps1
+
+# Or Command Prompt
+.\.venv\Scripts\activate.bat
+
+# Install dependencies
+uv pip install -e ".[dev]"
+```
+
+### Environment Variables
+
+```powershell
+# Copy example
+Copy-Item .env.example .env.local
+
+# Edit with VS Code
+code .env.local
+
+# Or set system-wide (Admin PowerShell)
+[System.Environment]::SetEnvironmentVariable('DATABASE_URL', 'your_url', 'User')
+```
+
+---
+
+## Running the Application
+
+{%- if project_type in ["api", "full"] or use_fastapi %}
+
+### API Server
+
+```powershell
+# Development
+uvicorn {{ package_name }}.api.main:app --reload
+
+# Or using just
+just dev
+```
+{%- endif %}
+
+{%- if project_type in ["cli", "full"] or use_cli %}
+
+### CLI
+
+```powershell
+# Using the CLI
+{{ project_slug }} --help
+
+# Or directly
+python -m {{ package_name }}.cli --help
+```
+{%- endif %}
+
+---
+
+## Windows-Specific Code
+
+### Using pywin32
+
+```python
+# Check if running on Windows
+import sys
+if sys.platform == "win32":
+    import win32api
+    import win32con
+    
+    # Example: Get Windows version
+    version = win32api.GetVersionEx()
+```
+
+### Path Handling
+
+```python
+from pathlib import Path
+
+# Always use pathlib for cross-platform paths
+config_path = Path.home() / ".config" / "{{ package_name }}"
+config_path.mkdir(parents=True, exist_ok=True)
+```
+
+---
+
+## Production Deployment
+
+### Windows Service (NSSM)
+
+1. Download NSSM from https://nssm.cc/download
+2. Extract to `C:\nssm`
+
+```powershell
+# Install as service
+C:\nssm\nssm.exe install {{ project_slug }}
+
+# Configure in GUI:
+# Path: C:\{{ project_slug }}\.venv\Scripts\python.exe
+# Startup directory: C:\{{ project_slug }}
+# Arguments: -m uvicorn {{ package_name }}.api.main:app --host 0.0.0.0 --port 8000
+
+# Start service
+C:\nssm\nssm.exe start {{ project_slug }}
+
+# Or via Services
+services.msc
+```
+
+{%- if use_executable_packaging %}
+
+### Building Executable
+
+{%- if packaging_tool == "pyinstaller" %}
+```powershell
+# Install PyInstaller
+uv pip install pyinstaller
+
+# Build
+pyinstaller --onefile --name {{ project_slug }} src\{{ package_name }}\cli\main.py
+
+# Output in dist\{{ project_slug }}.exe
+```
+{%- elif packaging_tool == "nuitka" %}
+```powershell
+# Install Nuitka
+uv pip install nuitka
+
+# Build
+python -m nuitka --onefile --output-filename={{ project_slug }}.exe src\{{ package_name }}\cli\main.py
+```
+{%- endif %}
+{%- endif %}
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+**"Scripts cannot be run" error**
+
+```powershell
+# Run as Admin
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+**Long path issues**
+
+```powershell
+# Enable long paths (Admin PowerShell)
+New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+```
+
+**SSL Certificate errors**
+
+```powershell
+# Update certificates
+pip install --upgrade certifi
+```
+
+**Build errors for C extensions**
+
+Install Visual Studio Build Tools with "Desktop development with C++" workload.

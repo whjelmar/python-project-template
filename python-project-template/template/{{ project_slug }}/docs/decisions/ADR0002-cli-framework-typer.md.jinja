@@ -1,0 +1,73 @@
+# ADR0002: CLI Framework - Typer
+
+## Status
+Accepted
+
+## Context
+We need a CLI framework for building the command-line interface. The framework should:
+- Support Python type hints
+- Provide good help text generation
+- Enable beautiful terminal output
+- Be easy to test
+
+## Decision
+Use Typer with Rich for the CLI implementation.
+
+## Decision Made
+{{ _current_year }} by {{ author_name }}
+
+## Consequences
+
+### Positive
+- **Type hints as CLI args**: Python types become CLI parameters automatically
+- **Beautiful help**: Auto-generated colored help text
+- **Rich integration**: First-class support for Rich formatting
+- **Click compatible**: Can use Click plugins and patterns
+- **Easy testing**: Test commands as regular Python functions
+- **Shell completion**: Auto-generates completion scripts
+
+### Negative
+- **Type hint required**: Must use type hints for parameters
+- **Learning curve**: Different pattern from argparse
+- **Rich dependency**: Adds Rich even for simple CLIs
+
+### Mitigation
+- Type hints are best practice anyway
+- Rich provides value beyond CLI (logging, debugging)
+
+## Other Solutions Considered
+
+### Click
+**Pros**:
+- Mature and battle-tested
+- Huge ecosystem of plugins
+- Very flexible
+
+**Cons**:
+- More verbose decorator syntax
+- No automatic type conversion from hints
+- Manual help text formatting
+
+### argparse (stdlib)
+**Pros**:
+- Built-in, no dependencies
+- Universal, everyone knows it
+
+**Cons**:
+- Verbose API
+- Poor help text formatting
+- Harder to test
+
+### Fire
+**Pros**:
+- Zero configuration
+- Auto-generates CLI from functions/classes
+
+**Cons**:
+- Magic behavior can be confusing
+- Less control over help text
+- Harder to customize
+
+## References
+- [Typer Documentation](https://typer.tiangolo.com/)
+- [Rich Documentation](https://rich.readthedocs.io/)

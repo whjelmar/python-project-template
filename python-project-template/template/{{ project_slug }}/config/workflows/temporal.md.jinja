@@ -1,0 +1,199 @@
+# Temporal Workflow Orchestration
+
+Guide for integrating Temporal workflow orchestration with {{ project_name }}.
+
+## Overview
+
+Temporal is a durable execution platform for running reliable, long-running workflows:
+
+- Long-running business processes
+- Saga patterns / distributed transactions
+- Scheduled and recurring tasks
+- Resilient microservice orchestration
+
+## Installation
+
+```bash
+# Install Temporal SDK
+uv add temporalio
+```
+
+## Project Structure
+
+```
+src/{{ package_name }}/
+├── temporal/
+│   ├── __init__.py
+│   ├── client.py       # Temporal client
+│   ├── worker.py       # Worker process
+│   ├── workflows/      # Workflow definitions
+│   │   └── example.py
+│   └── activities/     # Activity implementations
+│       └── example.py
+```
+
+## Configuration
+
+### Environment Variables
+
+```env
+TEMPORAL_ADDRESS=localhost:7233
+TEMPORAL_NAMESPACE=default
+TEMPORAL_TASK_QUEUE={{ project_slug }}-tasks
+```
+
+### Client Setup
+
+```python
+# src/{{ package_name }}/temporal/client.py
+from temporalio.client import Client
+from ..config import settings
+
+_client: Client | None = None
+
+async def get_temporal_client() -> Client:
+    global _client
+    if _client is None:
+        _client = await Client.connect(settings.TEMPORAL_ADDRESS)
+    return _client
+```
+
+### Worker Setup
+
+```python
+# src/{{ package_name }}/temporal/worker.py
+import asyncio
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+from ..config import settings
+from .workflows import example_workflow
+from .activities import example_activities
+
+async def run_worker():
+    client = await Client.connect(settings.TEMPORAL_ADDRESS)
+    
+    worker = Worker(
+        client,
+        task_queue=settings.TEMPORAL_TASK_QUEUE,
+        workflows=[example_workflow.OrderWorkflow],
+        activities=[
+            example_activities.send_email,
+            example_activities.process_payment,
+        ],
+    )
+    
+    await worker.run()
+
+if __name__ == "__main__":
+    asyncio.run(run_worker())
+```
+
+## Example Workflow
+
+### Define Activities
+
+```python
+# src/{{ package_name }}/temporal/activities/example_activities.py
+from temporalio import activity
+
+@activity.defn
+async def send_email(to: str, subject: str) -> None:
+    """Send an email notification."""
+    print(f"Sending email to {to}: {subject}")
+    # Implementation here
+
+@activity.defn
+async def process_payment(order_id: str, amount: float) -> str:
+    """Process a payment."""
+    print(f"Processing payment for order {order_id}: ${amount}")
+    return f"payment_{order_id}"
+```
+
+### Define Workflow
+
+```python
+# src/{{ package_name }}/temporal/workflows/example_workflow.py
+from datetime import timedelta
+from temporalio import workflow
+
+with workflow.unsafe.imports_passed_through():
+    from ..activities import example_activities
+
+@workflow.defn
+class OrderWorkflow:
+    @workflow.run
+    async def run(
+        self, 
+        order_id: str, 
+        user_email: str, 
+        amount: float
+    ) -> str:
+        # Step 1: Process payment
+        payment_id = await workflow.execute_activity(
+            example_activities.process_payment,
+            args=[order_id, amount],
+            start_to_close_timeout=timedelta(minutes=1),
+        )
+        
+        # Step 2: Wait
+        await workflow.sleep(timedelta(seconds=5))
+        
+        # Step 3: Send confirmation
+        await workflow.execute_activity(
+            example_activities.send_email,
+            args=[user_email, f"Order {order_id} confirmed!"],
+            start_to_close_timeout=timedelta(minutes=1),
+        )
+        
+        return payment_id
+```
+
+### Start Workflow
+
+```python
+from temporalio.client import Client
+from {{ package_name }}.temporal.workflows.example_workflow import OrderWorkflow
+from {{ package_name }}.config import settings
+
+async def start_order(order_id: str, email: str, amount: float):
+    client = await Client.connect(settings.TEMPORAL_ADDRESS)
+    
+    handle = await client.start_workflow(
+        OrderWorkflow.run,
+        args=[order_id, email, amount],
+        id=f"order-{order_id}",
+        task_queue=settings.TEMPORAL_TASK_QUEUE,
+    )
+    
+    result = await handle.result()
+    return result
+```
+
+## Running Temporal
+
+### Docker Compose
+
+```yaml
+services:
+  temporal:
+    image: temporalio/auto-setup:1.22
+    ports:
+      - "7233:7233"
+    environment:
+      - DB=postgresql
+      - POSTGRES_SEEDS=postgres
+
+  temporal-ui:
+    image: temporalio/ui:2.22
+    ports:
+      - "8080:8080"
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+```
+
+## Resources
+
+- [Temporal Documentation](https://docs.temporal.io/)
+- [Python SDK](https://docs.temporal.io/dev-guide/python)
+- [Temporal Samples](https://github.com/temporalio/samples-python)

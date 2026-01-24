@@ -1,0 +1,174 @@
+# {{ project_name }} Docker Compose Configuration
+
+services:
+  # ==========================================================================
+  # APPLICATION
+  # ==========================================================================
+  app:
+    build:
+      context: .
+      target: development
+    container_name: {{ project_slug }}-app
+    ports:
+{%- if project_type in ["api", "full"] or use_fastapi %}
+      - "8000:8000"
+{%- endif %}
+    volumes:
+      - ./src:/app/src:ro
+      - ./.env.local:/app/.env.local:ro
+    env_file:
+      - .env.local
+    environment:
+      - APP_ENV=development
+      - DEBUG=true
+{%- if use_database %}
+    depends_on:
+{%- if database_type == "postgres" or database_type == "multi" %}
+      postgres:
+        condition: service_healthy
+{%- endif %}
+{%- if database_type == "mongodb" or database_type == "multi" %}
+      mongodb:
+        condition: service_started
+{%- endif %}
+{%- if database_type == "neo4j" or database_type == "multi" %}
+      neo4j:
+        condition: service_started
+{%- endif %}
+{%- endif %}
+{%- if use_task_queue or cache_backend == "redis" %}
+      redis:
+        condition: service_healthy
+{%- endif %}
+    restart: unless-stopped
+{%- if project_type in ["api", "full"] or use_fastapi %}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+{%- endif %}
+
+{%- if use_database and database_type in ["postgres", "multi"] %}
+
+  # ==========================================================================
+  # POSTGRESQL
+  # ==========================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: {{ project_slug }}-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: {{ package_name }}
+      POSTGRES_PASSWORD: {{ package_name }}
+      POSTGRES_DB: {{ package_name }}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ package_name }}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+{%- endif %}
+
+{%- if use_database and database_type in ["mongodb", "multi"] %}
+
+  # ==========================================================================
+  # MONGODB
+  # ==========================================================================
+  mongodb:
+    image: mongo:7
+    container_name: {{ project_slug }}-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: {{ package_name }}
+      MONGO_INITDB_ROOT_PASSWORD: {{ package_name }}
+      MONGO_INITDB_DATABASE: {{ package_name }}
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+{%- endif %}
+
+{%- if use_database and database_type in ["neo4j", "multi"] %}
+
+  # ==========================================================================
+  # NEO4J
+  # ==========================================================================
+  neo4j:
+    image: neo4j:5
+    container_name: {{ project_slug }}-neo4j
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    environment:
+      NEO4J_AUTH: neo4j/{{ package_name }}
+    volumes:
+      - neo4j_data:/data
+    restart: unless-stopped
+{%- endif %}
+
+{%- if use_task_queue or cache_backend == "redis" %}
+
+  # ==========================================================================
+  # REDIS
+  # ==========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: {{ project_slug }}-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+{%- endif %}
+
+{%- if use_observability and observability_level == "full" %}
+
+  # ==========================================================================
+  # OBSERVABILITY (Optional)
+  # ==========================================================================
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: {{ project_slug }}-jaeger
+    ports:
+      - "16686:16686"  # UI
+      - "4317:4317"    # OTLP gRPC
+      - "4318:4318"    # OTLP HTTP
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    restart: unless-stopped
+{%- endif %}
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+{%- if use_database and database_type in ["postgres", "multi"] %}
+  postgres_data:
+{%- endif %}
+{%- if use_database and database_type in ["mongodb", "multi"] %}
+  mongodb_data:
+{%- endif %}
+{%- if use_database and database_type in ["neo4j", "multi"] %}
+  neo4j_data:
+{%- endif %}
+{%- if use_task_queue or cache_backend == "redis" %}
+  redis_data:
+{%- endif %}
+  app_data:
+
+# =============================================================================
+# NETWORKS (optional, Docker creates default network)
+# =============================================================================
+# networks:
+#   {{ project_slug }}-network:
+#     driver: bridge

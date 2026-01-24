@@ -1,0 +1,116 @@
+# ADR0003: Database - {% if database_type == "postgres" %}PostgreSQL{% elif database_type == "mongodb" %}MongoDB{% elif database_type == "neo4j" %}Neo4j{% elif database_type == "sqlite" %}SQLite{% else %}Multiple Databases{% endif %}
+
+## Status
+Accepted
+
+## Context
+We need a database solution for {{ project_name }}. Requirements include:
+- Reliable data persistence
+- Good Python async support
+- Suitable for {% if project_type == "api" %}web API{% elif project_type == "data" %}data pipeline{% else %}application{% endif %} workloads
+- Developer-friendly tooling
+
+## Decision
+{%- if database_type == "postgres" %}
+Use PostgreSQL with SQLAlchemy 2.0 and asyncpg for async operations.
+{%- elif database_type == "mongodb" %}
+Use MongoDB with Motor for async operations.
+{%- elif database_type == "neo4j" %}
+Use Neo4j with the official Python driver.
+{%- elif database_type == "sqlite" %}
+Use SQLite with aiosqlite for development/embedded use cases.
+{%- else %}
+Support multiple database backends as needed.
+{%- endif %}
+
+## Decision Made
+{{ _current_year }} by {{ author_name }}
+
+## Consequences
+
+{%- if database_type == "postgres" %}
+### Positive
+- **ACID compliance**: Strong data consistency guarantees
+- **Rich features**: JSON, full-text search, CTEs, window functions
+- **Mature ecosystem**: Extensive tooling and hosting options
+- **SQLAlchemy 2.0**: Modern async ORM with type hints
+- **Performance**: Excellent query optimization
+
+### Negative
+- **Setup complexity**: Requires running PostgreSQL server
+- **Schema migrations**: Need Alembic for schema changes
+- **Hosting cost**: More expensive than SQLite for small projects
+
+{%- elif database_type == "mongodb" %}
+### Positive
+- **Schema flexibility**: No rigid schema required
+- **JSON-native**: Natural fit for Python dictionaries
+- **Horizontal scaling**: Built-in sharding support
+- **Motor driver**: Excellent async support
+
+### Negative
+- **No ACID transactions**: Limited transaction support
+- **Query complexity**: Aggregation pipeline learning curve
+- **Data consistency**: Application must enforce constraints
+
+{%- elif database_type == "neo4j" %}
+### Positive
+- **Relationship-first**: Natural for connected data
+- **Cypher language**: Intuitive graph queries
+- **Pattern matching**: Complex traversals are simple
+- **Visualization**: Built-in browser for exploring data
+
+### Negative
+- **Different paradigm**: Graph thinking required
+- **Limited ecosystem**: Fewer Python tools
+- **Hosting options**: Fewer managed options
+
+{%- elif database_type == "sqlite" %}
+### Positive
+- **Zero setup**: Just a file
+- **Portable**: Easy to share and backup
+- **Fast**: No network overhead
+
+### Negative
+- **Concurrency**: Limited concurrent writes
+- **Not for production**: Single-server only
+- **Features**: Fewer advanced features
+
+{%- endif %}
+
+## Other Solutions Considered
+
+{%- if database_type != "postgres" %}
+### PostgreSQL
+**Pros**: ACID, rich features, mature ecosystem
+**Cons**: Setup complexity, operational overhead
+{%- endif %}
+
+{%- if database_type != "mongodb" %}
+### MongoDB
+**Pros**: Schema flexibility, horizontal scaling
+**Cons**: No ACID, eventual consistency concerns
+{%- endif %}
+
+{%- if database_type != "sqlite" %}
+### SQLite
+**Pros**: Zero setup, portable
+**Cons**: Limited concurrency, not for production
+{%- endif %}
+
+### MySQL/MariaDB
+**Pros**: Popular, many hosting options
+**Cons**: Less feature-rich than PostgreSQL
+
+## References
+{%- if database_type == "postgres" %}
+- [PostgreSQL Documentation](https://www.postgresql.org/docs/)
+- [SQLAlchemy 2.0 Documentation](https://docs.sqlalchemy.org/)
+- [asyncpg Documentation](https://magicstack.github.io/asyncpg/)
+{%- elif database_type == "mongodb" %}
+- [MongoDB Documentation](https://www.mongodb.com/docs/)
+- [Motor Documentation](https://motor.readthedocs.io/)
+{%- elif database_type == "neo4j" %}
+- [Neo4j Documentation](https://neo4j.com/docs/)
+- [Neo4j Python Driver](https://neo4j.com/docs/python-manual/)
+{%- endif %}

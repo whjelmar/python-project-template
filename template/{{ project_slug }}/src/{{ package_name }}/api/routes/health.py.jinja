@@ -1,0 +1,77 @@
+"""Health check endpoints."""
+
+from datetime import datetime, timezone
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from {{ package_name }} import __version__
+from {{ package_name }}.config import settings
+
+router = APIRouter()
+
+
+class HealthResponse(BaseModel):
+    """Health check response model."""
+
+    status: str
+    version: str
+    environment: str
+    timestamp: datetime
+
+
+class ReadinessResponse(BaseModel):
+    """Readiness check response model."""
+
+    status: str
+    checks: dict[str, bool]
+
+
+@router.get("/health", response_model=HealthResponse)
+async def health_check() -> HealthResponse:
+    """
+    Health check endpoint.
+
+    Returns basic application health status.
+    """
+    return HealthResponse(
+        status="healthy",
+        version=__version__,
+        environment=settings.app_env,
+        timestamp=datetime.now(timezone.utc),
+    )
+
+
+@router.get("/ready", response_model=ReadinessResponse)
+async def readiness_check() -> ReadinessResponse:
+    """
+    Readiness check endpoint.
+
+    Returns detailed status of application dependencies.
+    """
+    checks: dict[str, bool] = {}
+
+{%- if use_database %}
+    # Database check
+    try:
+        from {{ package_name }}.db import check_db_connection
+        checks["database"] = await check_db_connection()
+    except Exception:
+        checks["database"] = False
+{%- endif %}
+
+{%- if cache_backend == "redis" or use_task_queue %}
+    # Redis check
+    try:
+        from {{ package_name }}.cache import check_redis_connection
+        checks["redis"] = await check_redis_connection()
+    except Exception:
+        checks["redis"] = False
+{%- endif %}
+
+    all_healthy = all(checks.values()) if checks else True
+
+    return ReadinessResponse(
+        status="ready" if all_healthy else "degraded",
+        checks=checks,
+    )

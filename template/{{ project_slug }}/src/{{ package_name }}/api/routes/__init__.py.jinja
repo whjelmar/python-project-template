@@ -1,0 +1,13 @@
+"""API route modules."""
+
+from fastapi import APIRouter
+
+from {{ package_name }}.api.routes import health
+
+# Main API router
+api_router = APIRouter()
+
+# Include sub-routers
+# api_router.include_router(users.router, prefix="/users", tags=["Users"])
+
+__all__ = ["api_router", "health"]

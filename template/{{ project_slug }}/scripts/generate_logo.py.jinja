@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Generate project logo SVG.
+
+Usage:
+    python scripts/generate_logo.py --style hex --color "#10B981"
+    python scripts/generate_logo.py --style circle --color "#3B82F6"
+    python scripts/generate_logo.py --style rounded --color "#8B5CF6"
+"""
+
+import argparse
+from pathlib import Path
+
+# Logo templates
+TEMPLATES = {
+    "hex": '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="hexGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:{color};stop-opacity:1" />
+      <stop offset="100%" style="stop-color:{color};stop-opacity:0.8" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <polygon 
+    points="100,10 178,55 178,145 100,190 22,145 22,55" 
+    fill="url(#hexGradient)"
+    filter="url(#shadow)"
+  />
+  <polygon 
+    points="100,25 165,62 165,138 100,175 35,138 35,62" 
+    fill="none"
+    stroke="white"
+    stroke-opacity="0.3"
+    stroke-width="2"
+  />
+  <text 
+    x="100" 
+    y="115" 
+    text-anchor="middle" 
+    font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" 
+    font-weight="700"
+    font-size="60"
+    fill="white"
+    letter-spacing="-2"
+  >{initials}</text>
+</svg>''',
+    "circle": '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="circleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:{color};stop-opacity:1" />
+      <stop offset="100%" style="stop-color:{color};stop-opacity:0.8" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <circle 
+    cx="100" 
+    cy="100" 
+    r="88" 
+    fill="url(#circleGradient)"
+    filter="url(#shadow)"
+  />
+  <circle 
+    cx="100" 
+    cy="100" 
+    r="75" 
+    fill="none"
+    stroke="white"
+    stroke-opacity="0.3"
+    stroke-width="2"
+  />
+  <text 
+    x="100" 
+    y="115" 
+    text-anchor="middle" 
+    font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" 
+    font-weight="700"
+    font-size="60"
+    fill="white"
+    letter-spacing="-2"
+  >{initials}</text>
+</svg>''',
+    "rounded": '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="roundedGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:{color};stop-opacity:1" />
+      <stop offset="100%" style="stop-color:{color};stop-opacity:0.8" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect 
+    x="12" 
+    y="12" 
+    width="176" 
+    height="176" 
+    rx="40"
+    ry="40"
+    fill="url(#roundedGradient)"
+    filter="url(#shadow)"
+  />
+  <rect 
+    x="27" 
+    y="27" 
+    width="146" 
+    height="146" 
+    rx="30"
+    ry="30"
+    fill="none"
+    stroke="white"
+    stroke-opacity="0.3"
+    stroke-width="2"
+  />
+  <text 
+    x="100" 
+    y="115" 
+    text-anchor="middle" 
+    font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" 
+    font-weight="700"
+    font-size="60"
+    fill="white"
+    letter-spacing="-2"
+  >{initials}</text>
+</svg>''',
+}
+
+# Project name from pyproject.toml or default
+PROJECT_NAME = "{{ project_name }}"
+
+
+def get_initials(name: str) -> str:
+    """Extract initials from project name."""
+    words = name.replace("-", " ").replace("_", " ").split()
+    if len(words) >= 2:
+        return (words[0][0] + words[1][0]).upper()
+    return name[:2].upper()
+
+
+def generate_logo(style: str, color: str, output: Path) -> None:
+    """Generate logo SVG file."""
+    if style not in TEMPLATES:
+        raise ValueError(f"Unknown style: {style}. Available: {', '.join(TEMPLATES.keys())}")
+
+    initials = get_initials(PROJECT_NAME)
+    svg = TEMPLATES[style].format(color=color, initials=initials)
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(svg)
+    print(f"✓ Generated {style} logo with color {color}")
+    print(f"  Output: {output}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate project logo SVG")
+    parser.add_argument(
+        "--style",
+        choices=["hex", "circle", "rounded"],
+        default="hex",
+        help="Logo style (default: hex)",
+    )
+    parser.add_argument(
+        "--color",
+        default="#10B981",
+        help="Primary color (default: #10B981)",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("docs/assets/logo.svg"),
+        help="Output file path (default: docs/assets/logo.svg)",
+    )
+
+    args = parser.parse_args()
+    generate_logo(args.style, args.color, args.output)
+
+
+if __name__ == "__main__":
+    main()

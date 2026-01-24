@@ -1,0 +1,194 @@
+"""Neo4j database connection management."""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from typing import Any
+
+from neo4j import AsyncGraphDatabase, AsyncDriver, AsyncSession
+
+from {{ package_name }}.config import settings
+
+# Global driver instance
+_driver: AsyncDriver | None = None
+
+
+def get_driver() -> AsyncDriver:
+    """Get the Neo4j driver instance."""
+    global _driver
+    if _driver is None:
+        _driver = AsyncGraphDatabase.driver(
+            settings.neo4j_uri,
+            auth=(settings.neo4j_user, settings.neo4j_password),
+        )
+    return _driver
+
+
+async def get_session() -> AsyncGenerator[AsyncSession, None]:
+    """
+    Dependency that provides a Neo4j async session.
+    
+    Usage:
+        @app.get("/users")
+        async def get_users(session: AsyncSession = Depends(get_session)):
+            result = await session.run("MATCH (u:User) RETURN u")
+            ...
+    """
+    driver = get_driver()
+    async with driver.session() as session:
+        yield session
+
+
+@asynccontextmanager
+async def session_context() -> AsyncGenerator[AsyncSession, None]:
+    """
+    Context manager for Neo4j sessions outside of FastAPI.
+    
+    Usage:
+        async with session_context() as session:
+            result = await session.run("MATCH (u:User) RETURN u")
+    """
+    driver = get_driver()
+    async with driver.session() as session:
+        yield session
+
+
+async def init_db() -> None:
+    """Initialize Neo4j connection and verify connectivity."""
+    driver = get_driver()
+    async with driver.session() as session:
+        await session.run("RETURN 1")
+
+
+async def close_db() -> None:
+    """Close Neo4j driver."""
+    global _driver
+    if _driver is not None:
+        await _driver.close()
+        _driver = None
+
+
+async def check_db_connection() -> bool:
+    """Check if Neo4j is reachable."""
+    try:
+        driver = get_driver()
+        async with driver.session() as session:
+            await session.run("RETURN 1")
+        return True
+    except Exception:
+        return False
+
+
+# =============================================================================
+# COMMON CYPHER PATTERNS
+# =============================================================================
+
+async def create_node(
+    session: AsyncSession,
+    label: str,
+    properties: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Create a node with the given label and properties.
+    
+    Args:
+        session: Neo4j session
+        label: Node label (e.g., "User", "Product")
+        properties: Node properties
+    
+    Returns:
+        Created node properties with ID
+    """
+    query = f"""
+    CREATE (n:{label} $props)
+    SET n.created_at = datetime()
+    RETURN n
+    """
+    result = await session.run(query, props=properties)
+    record = await result.single()
+    return dict(record["n"]) if record else {}
+
+
+async def find_node_by_id(
+    session: AsyncSession,
+    label: str,
+    node_id: str,
+) -> dict[str, Any] | None:
+    """Find a node by its ID."""
+    query = f"""
+    MATCH (n:{label})
+    WHERE elementId(n) = $id
+    RETURN n
+    """
+    result = await session.run(query, id=node_id)
+    record = await result.single()
+    return dict(record["n"]) if record else None
+
+
+async def find_nodes(
+    session: AsyncSession,
+    label: str,
+    filters: dict[str, Any] | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """
+    Find nodes matching filters.
+    
+    Args:
+        session: Neo4j session
+        label: Node label
+        filters: Property filters
+        limit: Maximum results
+    """
+    where_clause = ""
+    if filters:
+        conditions = [f"n.{k} = ${k}" for k in filters.keys()]
+        where_clause = "WHERE " + " AND ".join(conditions)
+    
+    query = f"""
+    MATCH (n:{label})
+    {where_clause}
+    RETURN n
+    LIMIT $limit
+    """
+    params = {**(filters or {}), "limit": limit}
+    result = await session.run(query, **params)
+    records = await result.data()
+    return [dict(r["n"]) for r in records]
+
+
+async def create_relationship(
+    session: AsyncSession,
+    from_label: str,
+    from_id: str,
+    to_label: str,
+    to_id: str,
+    rel_type: str,
+    properties: dict[str, Any] | None = None,
+) -> bool:
+    """
+    Create a relationship between two nodes.
+    
+    Args:
+        session: Neo4j session
+        from_label: Source node label
+        from_id: Source node ID
+        to_label: Target node label
+        to_id: Target node ID
+        rel_type: Relationship type (e.g., "FOLLOWS", "PURCHASED")
+        properties: Optional relationship properties
+    """
+    query = f"""
+    MATCH (a:{from_label}), (b:{to_label})
+    WHERE elementId(a) = $from_id AND elementId(b) = $to_id
+    CREATE (a)-[r:{rel_type} $props]->(b)
+    SET r.created_at = datetime()
+    RETURN r
+    """
+    result = await session.run(
+        query,
+        from_id=from_id,
+        to_id=to_id,
+        props=properties or {},
+    )
+    record = await result.single()
+    return record is not None

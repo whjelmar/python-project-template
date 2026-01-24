@@ -1,0 +1,319 @@
+<div align="center">
+{%- if logo_style is defined and logo_style != 'none' %}
+  <img src="docs/assets/logo.svg" alt="{{ project_name }}" width="200" height="200" />
+{%- endif %}
+  <h1>{{ project_name }}</h1>
+  <p><strong>{{ project_description }}</strong></p>
+
+  <p>
+{%- if use_github_actions %}
+    <a href="https://github.com/{{ github_username }}/{{ project_slug }}/actions/workflows/ci.yml">
+      <img src="https://github.com/{{ github_username }}/{{ project_slug }}/actions/workflows/ci.yml/badge.svg" alt="CI" />
+    </a>
+{%- endif %}
+{%- if project_type == 'library' %}
+    <a href="https://pypi.org/project/{{ project_slug }}/">
+      <img src="https://img.shields.io/pypi/v/{{ project_slug }}.svg" alt="PyPI version" />
+    </a>
+    <a href="https://pypi.org/project/{{ project_slug }}/">
+      <img src="https://img.shields.io/pypi/dm/{{ project_slug }}.svg" alt="PyPI downloads" />
+    </a>
+{%- endif %}
+    <a href="https://github.com/{{ github_username }}/{{ project_slug }}/blob/main/LICENSE">
+      <img src="https://img.shields.io/badge/License-{{ license }}-blue.svg" alt="License" />
+    </a>
+    <img src="https://img.shields.io/badge/Python-{{ python_version }}+-3776AB?logo=python&logoColor=white" alt="Python" />
+  </p>
+
+  <p>
+    <a href="#-features">Features</a> •
+    <a href="#-quick-start">Quick Start</a> •
+    <a href="#-documentation">Docs</a> •
+    <a href="#-contributing">Contributing</a>
+  </p>
+
+  <img src="docs/assets/demo.gif" alt="Demo" width="600" />
+  <br />
+  <sub>👆 Replace with your own demo GIF</sub>
+</div>
+
+---
+
+## ✨ Features
+
+| | |
+|:---|:---|
+| 🚀 **Fast** | Built on {% if project_type in ['api', 'full'] or use_fastapi %}FastAPI{% else %}modern Python{% endif %} for maximum performance |
+| 🔒 **Type-Safe** | Full type hints with mypy strict mode |
+{%- if use_database %}
+| 🗄️ **Database** | {% if database_type == 'postgres' %}PostgreSQL{% elif database_type == 'mongodb' %}MongoDB{% elif database_type == 'neo4j' %}Neo4j{% else %}{{ database_type | capitalize }}{% endif %} with async support |
+{%- endif %}
+{%- if use_auth %}
+| 🔐 **Auth** | {% if auth_type == 'jwt' %}JWT{% elif auth_type == 'fastapi_users' %}FastAPI Users{% else %}Custom{% endif %} authentication built-in |
+{%- endif %}
+{%- if use_observability %}
+| 📊 **Observability** | {% if observability_level == 'full' %}OpenTelemetry tracing{% elif observability_level == 'metrics' %}Prometheus metrics{% else %}Structured logging{% endif %} |
+{%- endif %}
+{%- if use_docker %}
+| 🐳 **Docker** | Production-ready containerization |
+{%- endif %}
+
+---
+
+## 🏁 Quick Start
+
+```bash
+# Clone the repository
+git clone https://github.com/{{ github_username }}/{{ project_slug }}.git
+cd {{ project_slug }}
+
+# Setup with just (recommended)
+just setup
+
+# Or with make
+make setup
+
+# Start development
+just dev
+```
+
+{%- if project_type in ['api', 'full'] or use_fastapi %}
+
+**API available at:** http://localhost:8000
+
+**API Docs at:** http://localhost:8000/docs
+{%- endif %}
+
+---
+
+## 📖 Table of Contents
+
+- [Installation](#-installation)
+- [Usage](#-usage)
+- [Configuration](#%EF%B8%8F-configuration)
+{%- if project_type in ['api', 'full'] or use_fastapi %}
+- [API Reference](#-api-reference)
+{%- endif %}
+{%- if project_type in ['cli', 'full'] or use_cli %}
+- [CLI Commands](#-cli-commands)
+{%- endif %}
+- [Development](#-development)
+- [Contributing](#-contributing)
+- [License](#-license)
+
+---
+
+## 📥 Installation
+
+### Prerequisites
+
+- Python {{ python_version }}+
+- [uv](https://github.com/astral-sh/uv) (recommended) or pip
+{%- if use_database and database_type == 'postgres' %}
+- PostgreSQL 14+
+{%- endif %}
+{%- if use_database and database_type == 'mongodb' %}
+- MongoDB 6+
+{%- endif %}
+{%- if use_database and database_type == 'neo4j' %}
+- Neo4j 5+
+{%- endif %}
+{%- if use_task_queue or cache_backend == 'redis' %}
+- Redis 7+
+{%- endif %}
+
+### Install
+
+```bash
+# Clone and setup
+git clone https://github.com/{{ github_username }}/{{ project_slug }}.git
+cd {{ project_slug }}
+just setup
+
+# Or manually with uv
+uv venv
+source .venv/bin/activate
+uv pip install -e ".[dev]"
+```
+
+---
+
+## 🚀 Usage
+
+{%- if project_type in ['api', 'full'] or use_fastapi %}
+### API Server
+
+```bash
+# Development (with hot reload)
+just dev
+
+# Production
+just run
+```
+
+### Example Request
+
+```bash
+curl http://localhost:8000/api/health
+```
+
+```json
+{
+  "status": "healthy",
+  "version": "0.1.0"
+}
+```
+{%- endif %}
+
+{%- if project_type in ['cli', 'full'] or use_cli %}
+### CLI
+
+```bash
+# Show help
+{{ project_slug }} --help
+
+# Show version
+{{ project_slug }} --version
+
+# Example command
+{{ project_slug }} info
+```
+{%- endif %}
+
+<details>
+<summary>📸 More examples</summary>
+
+Add more detailed examples here...
+
+</details>
+
+---
+
+## ⚙️ Configuration
+
+### Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `APP_ENV` | Environment (`development`, `production`) | `development` |
+{%- if project_type in ['api', 'full'] or use_fastapi %}
+| `HOST` | Server host | `0.0.0.0` |
+| `PORT` | Server port | `8000` |
+{%- endif %}
+{%- if use_database and database_type == 'postgres' %}
+| `DATABASE_URL` | PostgreSQL connection string | - |
+{%- endif %}
+{%- if use_database and database_type == 'mongodb' %}
+| `MONGODB_URI` | MongoDB connection string | - |
+{%- endif %}
+{%- if use_auth %}
+| `JWT_SECRET` | Secret for JWT signing | - |
+{%- endif %}
+| `LOG_LEVEL` | Logging level | `INFO` |
+
+### Config File
+
+Copy `.env.example` to `.env.local` and fill in your values:
+
+```bash
+cp .env.example .env.local
+```
+
+---
+
+## 🔧 Development
+
+### Available Commands
+
+| Command | Description |
+|---------|-------------|
+| `just setup` | Initial project setup |
+| `just dev` | Run development server |
+| `just test` | Run tests |
+| `just test-cov` | Run tests with coverage |
+| `just lint` | Run linting (ruff) |
+| `just format` | Format code (ruff) |
+| `just typecheck` | Type checking (mypy) |
+| `just check` | Run all checks |
+{%- if use_database and use_migrations %}
+| `just db-migrate` | Run database migrations |
+{%- endif %}
+{%- if use_docker %}
+| `just docker-build` | Build Docker image |
+| `just docker-run` | Run in Docker |
+{%- endif %}
+
+Or use `just --list` to see all recipes.
+
+### Project Structure
+
+```
+{{ project_slug }}/
+├── src/{{ package_name }}/
+│   ├── __init__.py
+│   ├── config.py              # Pydantic Settings
+{%- if project_type in ['api', 'full'] or use_fastapi %}
+│   ├── api/                   # FastAPI application
+{%- endif %}
+{%- if project_type in ['cli', 'full'] or use_cli %}
+│   ├── cli/                   # Typer CLI
+{%- endif %}
+{%- if use_database %}
+│   ├── db/                    # Database layer
+{%- endif %}
+│   └── core/                  # Business logic
+├── tests/                     # Tests
+├── docs/                      # Documentation
+│   ├── assets/                # Logo, images
+│   └── decisions/             # ADRs
+├── pyproject.toml
+├── justfile / Makefile
+└── claude.md                  # Claude Code memory
+```
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Initial release
+- [x] Basic project structure
+{%- if use_database %}
+- [x] Database integration
+{%- endif %}
+- [ ] Add more features
+- [ ] Comprehensive documentation
+
+See [open issues](https://github.com/{{ github_username }}/{{ project_slug }}/issues) for a full list.
+
+---
+
+## 🤝 Contributing
+
+Contributions are **greatly appreciated**!
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+---
+
+## 📄 License
+
+{%- if license == 'MIT' %}
+Distributed under the MIT License. See [LICENSE](LICENSE) for more information.
+{%- elif license == 'Apache-2.0' %}
+Distributed under the Apache 2.0 License. See [LICENSE](LICENSE) for more information.
+{%- else %}
+See [LICENSE](LICENSE) for more information.
+{%- endif %}
+
+---
+
+<div align="center">
+  <p>Built with ❤️ by <a href="https://github.com/{{ github_username }}">{{ author_name }}</a></p>
+  <p>
+    <a href="https://github.com/{{ github_username }}/{{ project_slug }}/issues">🐛 Report Bug</a>
+    •
+    <a href="https://github.com/{{ github_username }}/{{ project_slug }}/issues">✨ Request Feature</a>
+  </p>
+  
+  **[⬆ Back to top](#{{ project_name | lower | replace(' ', '-') }})**
+</div>

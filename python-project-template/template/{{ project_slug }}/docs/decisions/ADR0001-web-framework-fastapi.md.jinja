@@ -1,0 +1,68 @@
+# ADR0001: Web Framework - FastAPI
+
+## Status
+Accepted
+
+## Context
+We need a web framework for building our {% if project_type == "api" %}REST API{% else %}application's API layer{% endif %}. The framework should support modern Python features, async operations, automatic API documentation, and integrate well with Pydantic for data validation.
+
+## Decision
+Use FastAPI as our web framework.
+
+## Decision Made
+{{ _current_year }} by {{ author_name }}
+
+## Consequences
+
+### Positive
+- **Automatic OpenAPI documentation**: Swagger UI and ReDoc generated automatically
+- **Type safety**: Native support for Python type hints with Pydantic integration
+- **Async support**: First-class async/await support for high concurrency
+- **Performance**: One of the fastest Python web frameworks
+- **Dependency injection**: Clean, testable dependency system
+- **Standards-based**: Built on OpenAPI and JSON Schema standards
+
+### Negative
+- **Assembly required**: Not batteries-included like Django; need to assemble components
+- **Async complexity**: Async code requires understanding of asyncio patterns
+- **Ecosystem**: Some libraries may not have async support
+
+## Other Solutions Considered
+
+### Flask
+**Pros**:
+- Simple and mature
+- Huge ecosystem and community
+- Many tutorials and resources
+
+**Cons**:
+- No built-in async support
+- No automatic API documentation
+- Manual validation setup
+
+### Django REST Framework
+**Pros**:
+- Batteries included (admin, ORM, auth)
+- Mature and battle-tested
+- Strong community
+
+**Cons**:
+- Sync-only by default
+- Heavier weight for API-only projects
+- Django's conventions may feel restrictive
+
+### Litestar
+**Pros**:
+- FastAPI alternative with more opinions
+- Better dependency injection
+- Built-in features (caching, rate limiting)
+
+**Cons**:
+- Smaller community
+- Less documentation and tutorials
+- Fewer third-party integrations
+
+## References
+
+- [FastAPI Documentation](https://fastapi.tiangolo.com/)
+- [FastAPI GitHub](https://github.com/tiangolo/fastapi)

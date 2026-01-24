@@ -1,0 +1,114 @@
+"""FastAPI application entry point."""
+{%- if _use_async %}
+
+import asyncio
+from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator
+{%- endif %}
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+{%- if use_observability and observability_level == "full" %}
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+{%- endif %}
+
+from {{ package_name }}.config import settings
+from {{ package_name }}.api.routes import health, api_router
+{%- if use_database %}
+from {{ package_name }}.db import init_db, close_db
+{%- endif %}
+
+
+{%- if _use_async %}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Application lifespan manager."""
+    # Startup
+{%- if use_database %}
+    await init_db()
+{%- endif %}
+    yield
+    # Shutdown
+{%- if use_database %}
+    await close_db()
+{%- endif %}
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application."""
+    app = FastAPI(
+        title=settings.app_name,
+        description="{{ project_description }}",
+        version="0.1.0",
+        docs_url="/docs" if settings.debug else None,
+        redoc_url="/redoc" if settings.debug else None,
+        lifespan=lifespan,
+    )
+
+    # CORS middleware
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+{%- if use_observability and observability_level == "full" %}
+
+    # OpenTelemetry instrumentation
+    FastAPIInstrumentor.instrument_app(app)
+{%- endif %}
+
+    # Include routers
+    app.include_router(health.router, tags=["Health"])
+    app.include_router(api_router, prefix="/api/v1")
+
+    return app
+
+
+app = create_app()
+{%- else %}
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application."""
+    app = FastAPI(
+        title=settings.app_name,
+        description="{{ project_description }}",
+        version="0.1.0",
+        docs_url="/docs" if settings.debug else None,
+        redoc_url="/redoc" if settings.debug else None,
+    )
+
+    # CORS middleware
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Include routers
+    app.include_router(health.router, tags=["Health"])
+    app.include_router(api_router, prefix="/api/v1")
+
+    return app
+
+
+app = create_app()
+{%- endif %}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "{{ package_name }}.api.main:app",
+        host=settings.host,
+        port=settings.port,
+        reload=settings.reload,
+    )

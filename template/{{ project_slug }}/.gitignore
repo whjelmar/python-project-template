@@ -1,0 +1,132 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+.python-version
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Linting
+.ruff_cache/
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.env
+
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite3
+{%- if use_database and migration_tool == "alembic" %}
+alembic/versions/*.pyc
+{%- endif %}
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Profiling
+*.prof
+profile.svg
+profile.html
+scalene-*.html
+
+{%- if include_docs %}
+
+# Documentation
+site/
+docs/_build/
+{%- endif %}
+
+{%- if use_docker %}
+
+# Docker
+docker-compose.override.yml
+{%- endif %}
+
+{%- if use_executable_packaging %}
+
+# Executables
+*.exe
+*.spec
+{%- endif %}
+
+# Secrets (extra safety)
+*.pem
+*.key
+secrets/
+.secrets/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Project specific
+{%- if use_streamlit %}
+.streamlit/secrets.toml
+{%- endif %}
+{%- if use_prefect %}
+.prefect/
+{%- endif %}
+
+# Claude Code (optional - remove if you want to track)
+# .claude/

@@ -1,0 +1,55 @@
+"""SQLAlchemy model definitions."""
+
+from datetime import datetime, timezone
+from typing import Annotated
+
+from sqlalchemy import func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+# Type annotations for common column types
+IntPK = Annotated[int, mapped_column(primary_key=True)]
+StrPK = Annotated[str, mapped_column(primary_key=True)]
+CreatedAt = Annotated[
+    datetime,
+    mapped_column(default=lambda: datetime.now(timezone.utc), server_default=func.now()),
+]
+UpdatedAt = Annotated[
+    datetime,
+    mapped_column(
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(timezone.utc),
+    ),
+]
+
+
+class Base(DeclarativeBase):
+    """Base class for all SQLAlchemy models."""
+
+    pass
+
+
+class TimestampMixin:
+    """Mixin that adds created_at and updated_at columns."""
+
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+
+# =============================================================================
+# EXAMPLE MODELS - Replace with your own
+# =============================================================================
+
+
+class User(Base, TimestampMixin):
+    """Example user model."""
+
+    __tablename__ = "users"
+
+    id: Mapped[IntPK]
+    email: Mapped[str] = mapped_column(unique=True, index=True)
+    name: Mapped[str | None]
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+    def __repr__(self) -> str:
+        return f"<User(id={self.id}, email={self.email})>"

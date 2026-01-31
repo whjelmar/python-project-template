@@ -42,24 +42,24 @@ _exclude:
   - "{% if logo_style == 'none' %}**/generate_logo.py{% endif %}"
 
 _message_before_copy: |
-  🐍 Python Project Template Generator
-  ────────────────────────────────────
+  Python Project Template Generator
+  ----------------------------------
   This will create a new Python project with your selected features.
-  
+
   Answer the following questions to customize your project.
 
 _message_after_copy: |
-  ✅ Project '{{ project_name }}' created successfully!
-  
+  Project '{{ project_name }}' created successfully!
+
   Next steps:
-  ────────────
+  ------------
   1. cd {{ project_slug }}
   2. just setup        # or: make setup
   3. just dev          # or: make dev
-  
+
   Run 'just --list' to see all available commands.
-  
-  Happy coding! 🚀
+
+  Happy coding!
 
 # =============================================================================
 # PROJECT BASICS
@@ -125,20 +125,13 @@ license:
 
 project_type:
   type: str
-  help: |
-    What type of project are you building?
-    
-    • Web API: REST/GraphQL backend with FastAPI
-    • CLI Tool: Command-line application with Typer
-    • Library: Reusable Python package for PyPI
-    • Data Pipeline: Data processing with Prefect
-    • Full Stack: API + CLI + comprehensive tooling
+  help: "What type of project? (api=FastAPI, cli=Typer, library=Package, data=Pipeline, full=All)"
   choices:
-    api: "Web API (FastAPI)"
-    cli: "CLI Tool (Typer)"
-    library: "Library/Package"
-    data: "Data Pipeline"
-    full: "Full Stack (API + CLI + Docs)"
+    - api
+    - cli
+    - library
+    - data
+    - full
   default: api
 
 # =============================================================================
@@ -149,9 +142,9 @@ python_version:
   type: str
   help: "Minimum Python version"
   choices:
-    "3.11": "Python 3.11"
-    "3.12": "Python 3.12 (recommended)"
-    "3.13": "Python 3.13 (latest)"
+    - "3.11"
+    - "3.12"
+    - "3.13"
   default: "3.12"
 
 # =============================================================================
@@ -165,14 +158,14 @@ use_database:
 
 database_type:
   type: str
-  help: "Which database?"
+  help: "Which database? (postgres, mongodb, neo4j, sqlite, multi)"
   when: "{{ use_database }}"
   choices:
-    postgres: "PostgreSQL (SQLAlchemy + asyncpg)"
-    mongodb: "MongoDB (Motor async driver)"
-    neo4j: "Neo4j (Graph database)"
-    sqlite: "SQLite (development/embedded)"
-    multi: "Multiple (configure later)"
+    - postgres
+    - mongodb
+    - neo4j
+    - sqlite
+    - multi
   default: postgres
 
 use_migrations:
@@ -186,8 +179,8 @@ migration_tool:
   help: "Which migration tool?"
   when: "{{ use_migrations }}"
   choices:
-    alembic: "Alembic (SQLAlchemy native)"
-    liquibase: "Liquibase (database-agnostic, enterprise)"
+    - alembic
+    - liquibase
   default: alembic
 
 # =============================================================================
@@ -202,12 +195,12 @@ use_fastapi:
 
 api_features:
   type: str
-  help: "API feature set"
+  help: "API feature set (minimal, standard, full)"
   when: "{{ project_type in ['api', 'full'] or use_fastapi }}"
   choices:
-    minimal: "Minimal (just FastAPI + Pydantic)"
-    standard: "Standard (+ auth, CORS, validation)"
-    full: "Full (+ admin panel, background tasks, WebSockets)"
+    - minimal
+    - standard
+    - full
   default: standard
 
 use_auth:
@@ -221,9 +214,9 @@ auth_type:
   help: "Authentication method"
   when: "{{ use_auth }}"
   choices:
-    jwt: "JWT tokens (python-jose + passlib)"
-    fastapi_users: "FastAPI Users (batteries included)"
-    custom: "Custom (provide your own)"
+    - jwt
+    - fastapi_users
+    - custom
   default: jwt
 
 # =============================================================================
@@ -238,12 +231,12 @@ use_cli:
 
 cli_features:
   type: str
-  help: "CLI feature set"
+  help: "CLI feature set (minimal, standard, interactive)"
   when: "{{ project_type in ['cli', 'full'] or use_cli }}"
   choices:
-    minimal: "Minimal (Typer only)"
-    standard: "Standard (+ Rich formatting, progress bars)"
-    interactive: "Interactive (+ InquirerPy prompts, Textual TUI)"
+    - minimal
+    - standard
+    - interactive
   default: standard
 
 # =============================================================================
@@ -258,12 +251,12 @@ use_data_tools:
 
 data_features:
   type: str
-  help: "Data tooling level"
+  help: "Data tooling level (minimal, standard, full)"
   when: "{{ project_type == 'data' or use_data_tools }}"
   choices:
-    minimal: "Minimal (pandas, orjson)"
-    standard: "Standard (+ Great Expectations, seaborn)"
-    full: "Full (+ Prefect workflows, Streamlit)"
+    - minimal
+    - standard
+    - full
   default: standard
 
 use_streamlit:
@@ -289,12 +282,12 @@ use_doc_generation:
 
 doc_formats:
   type: str
-  help: "Which document formats?"
+  help: "Which document formats? (office, pdf, all)"
   when: "{{ use_doc_generation }}"
   choices:
-    office: "Office only (docx, xlsx, pptx)"
-    pdf: "PDF only (WeasyPrint)"
-    all: "All formats"
+    - office
+    - pdf
+    - all
   default: all
 
 # =============================================================================
@@ -311,9 +304,9 @@ llm_provider:
   help: "Primary LLM provider"
   when: "{{ use_llm }}"
   choices:
-    anthropic: "Anthropic (Claude)"
-    openai: "OpenAI (GPT)"
-    multi: "Multiple providers (litellm)"
+    - anthropic
+    - openai
+    - multi
   default: anthropic
 
 # =============================================================================
@@ -327,12 +320,12 @@ use_observability:
 
 observability_level:
   type: str
-  help: "Observability level"
+  help: "Observability level (logging, metrics, full)"
   when: "{{ use_observability }}"
   choices:
-    logging: "Logging only (structlog)"
-    metrics: "Logging + Metrics (Prometheus)"
-    full: "Full observability (+ OpenTelemetry tracing)"
+    - logging
+    - metrics
+    - full
   default: logging
 
 # =============================================================================
@@ -349,8 +342,8 @@ task_queue_type:
   help: "Which task queue?"
   when: "{{ use_task_queue }}"
   choices:
-    arq: "arq (async, simple, Redis)"
-    celery: "Celery (battle-tested, complex)"
+    - arq
+    - celery
   default: arq
 
 # =============================================================================
@@ -364,12 +357,12 @@ use_caching:
 
 cache_backend:
   type: str
-  help: "Cache backend"
+  help: "Cache backend (diskcache, redis, memory)"
   when: "{{ use_caching }}"
   choices:
-    diskcache: "DiskCache (local, persistent)"
-    redis: "Redis (distributed)"
-    memory: "In-memory only (cachetools)"
+    - diskcache
+    - redis
+    - memory
   default: diskcache
 
 # =============================================================================
@@ -383,12 +376,12 @@ include_docs:
 
 docs_features:
   type: str
-  help: "Documentation features"
+  help: "Documentation features (minimal, material, full)"
   when: "{{ include_docs }}"
   choices:
-    minimal: "Minimal (MkDocs only)"
-    material: "Material theme (recommended)"
-    full: "Full (+ API docs, diagrams)"
+    - minimal
+    - material
+    - full
   default: material
 
 # =============================================================================
@@ -413,10 +406,10 @@ target_platforms:
   type: str
   help: "Target deployment platforms"
   choices:
-    cross: "Cross-platform (Linux, Windows, macOS)"
-    linux: "Linux only"
-    windows: "Windows only"
-    macos: "macOS only"
+    - cross
+    - linux
+    - windows
+    - macos
   default: cross
 
 include_platform_docs:
@@ -440,8 +433,8 @@ packaging_tool:
   help: "Executable packaging tool"
   when: "{{ use_executable_packaging }}"
   choices:
-    pyinstaller: "PyInstaller (widely compatible)"
-    nuitka: "Nuitka (smaller, faster executables)"
+    - pyinstaller
+    - nuitka
   default: pyinstaller
 
 # =============================================================================
@@ -458,10 +451,10 @@ gui_framework:
   help: "Which GUI framework?"
   when: "{{ use_gui }}"
   choices:
-    flet: "Flet (Flutter-based, modern)"
-    nicegui: "NiceGUI (web-based, FastAPI)"
-    pyside: "PySide6 (Qt, traditional desktop)"
-    textual: "Textual (terminal UI)"
+    - flet
+    - nicegui
+    - pyside
+    - textual
   default: flet
 
 # =============================================================================
@@ -489,7 +482,7 @@ use_archive_tools:
 
 logo_style:
   type: str
-  help: "Logo style for generated SVG"
+  help: "Logo style for generated SVG (hex, circle, rounded, none)"
   choices:
     - hex
     - circle
@@ -514,5 +507,5 @@ _current_year:
 
 _use_async:
   type: bool
-  default: "{{ project_type in ['api', 'full'] or database_type in ['postgres', 'mongodb'] }}"
+  default: "{{ (project_type | default('api')) in ['api', 'full'] or (database_type | default('none')) in ['postgres', 'mongodb'] }}"
   when: false
